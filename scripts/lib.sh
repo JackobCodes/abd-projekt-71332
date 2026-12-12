@@ -17,7 +17,8 @@ psql_as() {
 
 czekaj_na_baze() {
   for _ in $(seq 1 60); do
-    if docker exec -u postgres "$DB" pg_isready -q -d przychodnia 2>/dev/null; then return 0; fi
+    # TCP, bo serwer tymczasowy z etapu inicjalizacji (skrypty sql/) słucha tylko na gnieździe
+    if docker exec -u postgres "$DB" pg_isready -q -h 127.0.0.1 -d przychodnia 2>/dev/null; then return 0; fi
     sleep 2
   done
   echo "Baza nie wystartowała" >&2; docker logs --tail 50 "$DB" >&2; return 1

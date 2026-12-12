@@ -17,7 +17,7 @@ services:
       - ./archive:/archive
       - ./backups:/backups
     healthcheck:
-      test: ["CMD-SHELL", "su postgres -c 'pg_isready -d przychodnia'"]
+      test: ["CMD-SHELL", "su postgres -c 'pg_isready -h 127.0.0.1 -d przychodnia'"]
       interval: 3s
       timeout: 3s
       retries: 30
