@@ -1,0 +1,44 @@
+digraph ERD {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.5, ranksep=0.9, bgcolor="white", dpi=200];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555", arrowhead=crow, arrowtail=tee, dir=both];
+  specjalizacje [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f5d8a"><font color="white"><b>specjalizacje</b></font></td></tr>
+    <tr><td align="left">PK id SERIAL</td></tr><tr><td align="left">nazwa VARCHAR(60) UNIQUE</td></tr></table>>];
+  lekarze [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f5d8a"><font color="white"><b>lekarze</b></font></td></tr>
+    <tr><td align="left">PK id SERIAL</td></tr><tr><td align="left">imie, nazwisko</td></tr>
+    <tr><td align="left">nr_pwz CHAR(7) UNIQUE</td></tr><tr><td align="left">FK specjalizacja_id</td></tr>
+    <tr><td align="left">aktywny BOOLEAN</td></tr></table>>];
+  gabinety [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f5d8a"><font color="white"><b>gabinety</b></font></td></tr>
+    <tr><td align="left">PK id SERIAL</td></tr><tr><td align="left">numer VARCHAR(10) UNIQUE</td></tr>
+    <tr><td align="left">pietro SMALLINT</td></tr></table>>];
+  pacjenci [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f5d8a"><font color="white"><b>pacjenci</b></font></td></tr>
+    <tr><td align="left">PK id SERIAL</td></tr><tr><td align="left">imie, nazwisko</td></tr>
+    <tr><td align="left">pesel CHAR(11) UNIQUE</td></tr><tr><td align="left">data_urodzenia DATE</td></tr>
+    <tr><td align="left">telefon, email</td></tr><tr><td align="left">utworzono TIMESTAMPTZ</td></tr></table>>];
+  wizyty [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f5d8a"><font color="white"><b>wizyty</b></font></td></tr>
+    <tr><td align="left">PK id SERIAL</td></tr><tr><td align="left">FK pacjent_id</td></tr>
+    <tr><td align="left">FK lekarz_id</td></tr><tr><td align="left">FK gabinet_id</td></tr>
+    <tr><td align="left">termin TSTZRANGE</td></tr><tr><td align="left">status VARCHAR(12)</td></tr>
+    <tr><td align="left">rozpoznanie TEXT</td></tr><tr><td align="left">EXCLUDE (lekarz, termin), (gabinet, termin)</td></tr></table>>];
+  recepty [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#2f5d8a"><font color="white"><b>recepty</b></font></td></tr>
+    <tr><td align="left">PK id SERIAL</td></tr><tr><td align="left">FK wizyta_id</td></tr>
+    <tr><td align="left">lek, dawkowanie</td></tr><tr><td align="left">wystawiono TIMESTAMPTZ</td></tr></table>>];
+  audyt [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#7a7a7a"><font color="white"><b>audyt</b></font></td></tr>
+    <tr><td align="left">PK id BIGSERIAL</td></tr><tr><td align="left">tabela, operacja</td></tr>
+    <tr><td align="left">uzytkownik, kiedy</td></tr><tr><td align="left">rekord_id</td></tr>
+    <tr><td align="left">stare, nowe JSONB</td></tr></table>>];
+  specjalizacje -> lekarze [label="1 : N"];
+  lekarze -> wizyty [label="1 : N"];
+  gabinety -> wizyty [label="1 : N"];
+  pacjenci -> wizyty [label="1 : N"];
+  wizyty -> recepty [label="1 : N"];
+  wizyty -> audyt [style=dashed, arrowhead=none, arrowtail=none, label="wyzwalacze"];
+  {rank=same; specjalizacje; gabinety; pacjenci}
+}
