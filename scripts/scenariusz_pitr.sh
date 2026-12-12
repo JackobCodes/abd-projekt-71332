@@ -52,13 +52,13 @@ CONF
   tail -3 \$D/postgresql.auto.conf; ls \$D | tr '\n' ' '; echo"
 
 naglowek "5. Start serwera i odtwarzanie WAL do punktu przed_awaria"
-START=$(date -u +%Y-%m-%dT%H:%M:%S)
 docker compose start db
 czekaj_na_baze
 for _ in $(seq 1 30); do
   [ "$(psql_admin -d przychodnia -At -c 'SELECT pg_is_in_recovery()')" = f ] && break; sleep 2
 done
-docker logs --since "$START" przychodnia-db 2>&1 | grep -E 'starting point-in-time|restored log file|recovery stopping|archive recovery complete|database system is ready' | tail -8
+docker logs przychodnia-db 2>&1 | awk '/starting point-in-time recovery/ {f = 1} f' | \
+  grep -E 'starting point-in-time|restored log file|recovery stopping|archive recovery complete|database system is ready' | tail -8
 psql_admin -d przychodnia -c "ALTER SYSTEM RESET restore_command;" -c "ALTER SYSTEM RESET recovery_target_name;" \
            -c "ALTER SYSTEM RESET recovery_target_action;" -c "SELECT pg_reload_conf();" >/dev/null
 
