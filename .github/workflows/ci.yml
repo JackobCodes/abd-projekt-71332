@@ -1,0 +1,45 @@
+name: Kopia i odtwarzanie bazy przychodni
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"   # cotygodniowy test odtwarzania
+
+jobs:
+  backup-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pełny przebieg (kopie, testy, awaria, PITR, pg_restore)
+        run: |
+          chmod +x scripts/*.sh tests/*.sh
+          scripts/uruchom_wszystko.sh 2>&1 | tee wyniki-przebieg.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Podsumowanie
+        if: always()
+        run: |
+          {
+            echo "## Wynik testów odtwarzania"
+            echo '```'
+            grep -E '^(OK|BŁĄD)|WYNIK|Wszystkie testy|recovery stopping|archive recovery complete' wyniki-przebieg.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dziennik serwera
+        if: always()
+        run: docker logs przychodnia-db > wyniki-serwer.log 2>&1 || true
+
+      - name: Zapis wyników
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wyniki-odtwarzania
+          path: |
+            wyniki-przebieg.log
+            wyniki-serwer.log
+            wyniki/

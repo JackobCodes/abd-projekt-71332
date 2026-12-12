@@ -1,0 +1,5 @@
+archive/*
+!archive/.gitkeep
+backups/*
+!backups/.gitkeep
+wyniki/

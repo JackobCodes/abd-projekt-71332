@@ -1,0 +1,10 @@
+# Harmonogram kopii zapasowych przychodni (crontab hosta, użytkownik z dostępem do Dockera)
+# min godz dzień mies dzień_tyg  polecenie
+# pełna kopia fizyczna codziennie o 1:30 (podstawa do PITR)
+30 1 * * *   cd /opt/abd-projekt-71332 && scripts/kopia_fizyczna.sh  >> /var/log/przychodnia-kopie.log 2>&1
+# kopia logiczna codziennie o 2:15 (odtwarzanie pojedynczych tabel, przenosiny między wersjami)
+15 2 * * *   cd /opt/abd-projekt-71332 && scripts/kopia_logiczna.sh  >> /var/log/przychodnia-kopie.log 2>&1
+# retencja: kopie bazowe i archiwum WAL z 14 dni, kopie logiczne z 30 dni
+0 4 * * 0    cd /opt/abd-projekt-71332 && find backups/base -mindepth 1 -maxdepth 1 -type d -mtime +14 -exec rm -rf {} + && find archive -name '0000*' -mtime +14 -delete
+5 4 * * 0    cd /opt/abd-projekt-71332 && find backups/logiczne -mindepth 1 -maxdepth 1 -type d -mtime +30 -exec rm -rf {} +
+# WAL archiwizuje sam serwer (archive_command), najpóźniej co 60 s dzięki archive_timeout
