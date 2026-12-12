@@ -20,7 +20,7 @@ psql_admin -d przychodnia_odtworzona -At -c "SELECT 'wyzwalacze: ' || count(*) F
 
 naglowek "4. Weryfikacja: porównanie sum kontrolnych"
 psql_admin -d przychodnia_odtworzona -f - < scripts/sumy_kontrolne.sql | tee wyniki/sumy_po_dump.txt
-if diff -u wyniki/sumy_przed_dump.txt wyniki/sumy_po_dump.txt; then
+if porownaj_sumy wyniki/sumy_przed_dump.txt wyniki/sumy_po_dump.txt; then
   echo "WYNIK: baza odtworzona z pg_dump jest identyczna z produkcyjną (7/7 tabel)"
 else
   echo "WYNIK: różnice po odtworzeniu z pg_dump"; exit 1

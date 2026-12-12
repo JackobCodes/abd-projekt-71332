@@ -7,7 +7,7 @@ mkdir -p wyniki
 DB=przychodnia-db
 
 # psql jako administrator przez gniazdo lokalne (uwierzytelnianie peer)
-psql_admin() { docker exec -u postgres "$DB" psql -X -v ON_ERROR_STOP=1 "$@"; }
+psql_admin() { docker exec -i -u postgres "$DB" psql -X -v ON_ERROR_STOP=1 "$@"; }
 
 # psql jako wskazany użytkownik przez TCP (scram-sha-256); hasła testowe z sql/03_role.sql
 psql_as() {
@@ -25,3 +25,12 @@ czekaj_na_baze() {
 }
 
 naglowek() { printf '\n=== %s ===\n' "$*"; }
+
+# porównanie dwóch plików z sumami kontrolnymi; pusty plik oznacza błąd, a nie zgodność
+porownaj_sumy() {
+  local a=$1 b=$2
+  if [ "$(grep -c '|' "$a")" -lt 8 ] || [ "$(grep -c '|' "$b")" -lt 8 ]; then
+    echo "WYNIK: brak sum kontrolnych do porównania"; return 1
+  fi
+  diff -u "$a" "$b"
+}
