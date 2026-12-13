@@ -1,0 +1,86 @@
+// Baza danych przychodni (schemat przychodnia), PostgreSQL 16
+// Źródło: sql/01_schemat.sql
+
+Project przychodnia {
+  database_type: 'PostgreSQL'
+  Note: 'Baza danych małej przychodni: pacjenci, lekarze, gabinety, wizyty, recepty i dziennik audytu'
+}
+
+Table specjalizacje {
+  id serial [pk]
+  nazwa varchar(60) [not null, unique]
+}
+
+Table lekarze {
+  id serial [pk]
+  imie varchar(40) [not null]
+  nazwisko varchar(60) [not null]
+  nr_pwz char(7) [not null, unique, note: 'CHECK: 7 cyfr']
+  specjalizacja_id int [not null, ref: > specjalizacje.id]
+  aktywny boolean [not null, default: true]
+}
+
+Table gabinety {
+  id serial [pk]
+  numer varchar(10) [not null, unique]
+  pietro smallint [not null, note: 'CHECK: 0-5']
+}
+
+Table pacjenci {
+  id serial [pk]
+  imie varchar(40) [not null]
+  nazwisko varchar(60) [not null]
+  pesel char(11) [not null, unique, note: 'CHECK: 11 cyfr']
+  data_urodzenia date [not null]
+  telefon varchar(15)
+  email varchar(100)
+  utworzono timestamptz [not null, default: `now()`]
+
+  indexes {
+    nazwisko [name: 'pacjenci_nazwisko_idx']
+  }
+}
+
+Table wizyty {
+  id serial [pk]
+  pacjent_id int [not null, ref: > pacjenci.id]
+  lekarz_id int [not null, ref: > lekarze.id]
+  gabinet_id int [not null, ref: > gabinety.id]
+  termin tstzrange [not null, note: 'EXCLUDE: bez nakładania się wizyt lekarza i gabinetu (poza odwołanymi)']
+  status varchar(12) [not null, default: 'zaplanowana', note: 'zaplanowana / odbyta / odwolana']
+  rozpoznanie text
+  utworzono timestamptz [not null, default: `now()`]
+
+  indexes {
+    pacjent_id [name: 'wizyty_pacjent_idx']
+  }
+}
+
+Table recepty {
+  id serial [pk]
+  wizyta_id int [not null, ref: > wizyty.id, note: 'wyzwalacz: wizyta musi mieć status odbyta']
+  lek varchar(100) [not null]
+  dawkowanie varchar(100) [not null]
+  wystawiono timestamptz [not null, default: `now()`]
+
+  indexes {
+    wizyta_id [name: 'recepty_wizyta_idx']
+  }
+}
+
+Table audyt {
+  id bigserial [pk]
+  tabela text [not null]
+  operacja text [not null]
+  uzytkownik text [not null, default: `current_user`]
+  kiedy timestamptz [not null, default: `now()`]
+  rekord_id int
+  stare jsonb
+  nowe jsonb
+
+  indexes {
+    kiedy [name: 'audyt_kiedy_idx']
+  }
+
+  Note: 'Wypełniana wyzwalaczami na pacjenci, wizyty i recepty; bez kluczy obcych, bo przechowuje też historię usuniętych rekordów'
+}
